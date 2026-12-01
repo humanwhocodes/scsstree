@@ -173,6 +173,12 @@ $breakpoints: (
 	}
 }
 
+@container style(--theme: {a: b}) {
+	.themed {
+		color: $primary;
+	}
+}
+
 @container scroll-state(stuck: top) {
 	.sticky {
 		color: red;

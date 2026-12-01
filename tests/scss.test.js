@@ -1115,6 +1115,8 @@ describe("SCSS", () => {
 		for (const query of [
 			"@supports ((display grid))",
 			"@container style(--theme: dark])",
+			"@container style(--theme: {a: b]})",
+			"@container style(--theme: {a: b)",
 		]) {
 			it(`should still report malformed conditions in ${query} (#5/#6)`, () => {
 				assert.throws(() =>
@@ -1153,6 +1155,25 @@ describe("SCSS", () => {
 				assert.strictEqual(term.kind, "container");
 				assert.strictEqual(term.function, fn.slice(0, fn.indexOf("(")));
 				roundTrip(code);
+			});
+		}
+
+		for (const value of ["{a: b}", "{a: [b]; c: {d: e}}"]) {
+			it(`should preserve the balanced style query value ${value}`, () => {
+				const code = `@container style(--theme: ${value}) { .x {} }`;
+				const ast = strictParse(code);
+				const term =
+					ast.children.first.prelude.children.first.children.first;
+
+				assert.strictEqual(term.type, "GeneralEnclosed");
+				assert.strictEqual(term.function, "style");
+				assert.strictEqual(term.children.first.name, "--theme");
+				assert.strictEqual(term.children.last.value, value);
+				assert.strictEqual(lexer.checkStructure(ast), false);
+				assert.strictEqual(
+					roundTrip(code),
+					`@container style(--theme:${value}){.x{}}`,
+				);
 			});
 		}
 

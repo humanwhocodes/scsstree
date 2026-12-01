@@ -285,6 +285,7 @@ describe("ESLint CSS plugin compatibility", () => {
 	for (const [query, nodeType] of [
 		["supports ((display: grid) or (display: flex))", "Condition"],
 		["container style(--theme: dark)", "GeneralEnclosed"],
+		["container style(--theme: {a: b})", "GeneralEnclosed"],
 		["container scroll-state(stuck: top)", "GeneralEnclosed"],
 		["container (min(100px, 10vw) <= width)", "FeatureRange"],
 	]) {
@@ -333,6 +334,7 @@ describe("ESLint CSS plugin compatibility", () => {
 		".parent { @container (min-width: 10px) { color: blue; .child { color: red; } } }",
 		"@supports ((display: grid) or (display: flex)) { .a { color: red; } }",
 		"@container theme style(--theme: dark) { .a { color: red; } }",
+		"@container style(--theme: {a: b}) { .x {} }",
 		"@container scroll-state(stuck: top) { .a { color: red; } }",
 		"@media (calc(1px + 2px) < width) { .a { color: red; } }",
 		"@container (min(100px, 10vw) <= width) { .a { color: red; } }",

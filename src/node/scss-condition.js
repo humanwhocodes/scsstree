@@ -122,6 +122,79 @@ function featureOrRange(kind) {
 	return this.FeatureRange(kind);
 }
 
+/**
+ * Reads a brace block as an opaque style-query value component.
+ * @this {any}
+ * @returns {any} The raw block.
+ */
+function styleValueBlock() {
+	const start = this.tokenStart;
+	const closeIndex = this.getBlockTokenPairIndex(this.tokenIndex);
+
+	if (closeIndex === -1) {
+		this.error("Unterminated style query block");
+	}
+
+	// The token stream can pair the braces even if a stray closer is inside.
+	while (this.tokenIndex < closeIndex) {
+		if (
+			this.isBlockCloserTokenType(this.tokenType) &&
+			this.getBlockTokenPairIndex(this.tokenIndex) === -1
+		) {
+			this.error("Unexpected closing token in style query block");
+		}
+
+		this.next();
+	}
+
+	this.eat(tokenTypes.RightCurlyBracket);
+
+	return {
+		type: "Raw",
+		loc: this.getLocation(start, this.tokenStart),
+		value: this.substrToCursor(start),
+	};
+}
+
+/**
+ * Parses a container style query as GeneralEnclosed with a local value scope.
+ * @this {any}
+ * @param {string} kind The kind of condition being parsed.
+ * @returns {any} The general-enclosed style query.
+ */
+function styleQuery(kind) {
+	const valueScope = this.scope.Value;
+	const { loc, name, children } = this.Function(
+		(/** @type {any} */ recognizer) => {
+			const start = this.tokenIndex;
+
+			return this.parseWithFallback(
+				() => {
+					const nodes = this.readSequence(recognizer);
+
+					if (!this.eof && !this.isBalanceEdge(start)) {
+						this.error();
+					}
+
+					return nodes;
+				},
+				() => this.createSingleNodeList(this.Raw(null, false)),
+			);
+		},
+		{
+			...valueScope,
+			/** @this {any} */
+			getNode(/** @type {any} */ context) {
+				return this.tokenType === tokenTypes.LeftCurlyBracket
+					? styleValueBlock.call(this)
+					: valueScope.getNode.call(this, context);
+			},
+		},
+	);
+
+	return { type: "GeneralEnclosed", loc, kind, function: name, children };
+}
+
 /** @type {Record<string, (this: any, kind: string) => any>} */
 const parentheses = {
 	media: featureOrRange,
@@ -226,6 +299,11 @@ export function parse(kind = "media") {
 					this.tokenStart,
 					this.tokenEnd - 1,
 				).toLowerCase();
+
+				if (kind === "container" && functionName === "style") {
+					children.push(styleQuery.call(this, kind));
+					break;
+				}
 
 				/*
 				 * Container functions stay general-enclosed: a declaration can't

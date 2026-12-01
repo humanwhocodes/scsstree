@@ -6,7 +6,6 @@
  * `container.js`). The definition-only input doesn't include them, and an
  * at-rule's `parse` is replaced rather than merged, so both input shapes use
  * these copies to parse identically whatever CSSTree version is installed.
- * @author Nicholas C. Zakas
  */
 
 import { tokenTypes } from "../token-types.js";

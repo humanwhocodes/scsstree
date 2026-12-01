@@ -119,7 +119,9 @@ Conditional at-rules (`@media`, `@supports`, and `@container`) inside a style ru
 can contain both declarations and nested rules. Grouped query expressions are
 nested `Condition` nodes. Container query functions such as `style()` and
 `scroll-state()` are represented as `GeneralEnclosed` nodes rather than
-`FeatureFunction` nodes.
+`FeatureFunction` nodes. Balanced brace blocks in `style()` query values,
+such as `style(--theme: {a: b})`, are preserved as `Raw` children without a
+parse recovery error.
 
 Valid grouped conditions are parsed without recovery errors, even when the
 underlying CSS parser would report a recoverable error for the same input.
