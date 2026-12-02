@@ -160,7 +160,7 @@ export function parse(kind = "media") {
 		}
 	}
 
-	if (children.isEmpty) {
+	if (Array.isArray(children) ? children.length === 0 : children.isEmpty) {
 		this.error("Condition is expected");
 	}
 

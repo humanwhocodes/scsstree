@@ -219,14 +219,14 @@ function readVarFunction() {
 			? this.Value(null)
 			: this.Raw(this.consumeUntilExclamationMarkOrSemicolon, false);
 
-		if (value.type === "Value" && value.children.isEmpty) {
+		if (value.type === "Value" && (Array.isArray(value.children) ? value.children.length === 0 : value.children.isEmpty)) {
 			for (
 				let offset = startIndex - this.tokenIndex;
 				offset <= 0;
 				offset++
 			) {
 				if (this.lookupType(offset) === tokenTypes.WhiteSpace) {
-					value.children.appendData({
+					value.children.push({
 						type: "WhiteSpace",
 						loc: null,
 						value: " ",
