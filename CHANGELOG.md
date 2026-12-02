@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/humanwhocodes/scsstree/compare/scsstree-v0.1.2...scsstree-v0.1.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* **parser:** correct SCSS comments, selectors, and query conditions ([#7](https://github.com/humanwhocodes/scsstree/issues/7)) ([f6cb5ed](https://github.com/humanwhocodes/scsstree/commit/f6cb5ed9dcba56f383ab712183648da346dbe95f))
+
 ## [0.1.2](https://github.com/humanwhocodes/scsstree/compare/scsstree-v0.1.1...scsstree-v0.1.2) (2026-11-05)
 
 
