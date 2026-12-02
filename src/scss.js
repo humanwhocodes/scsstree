@@ -21,6 +21,7 @@ import * as ScssClassSelector from "./node/scss-class-selector.js";
 import * as ScssCondition from "./node/scss-condition.js";
 import * as ScssDeclaration from "./node/scss-declaration.js";
 import * as ScssFeature from "./node/scss-feature.js";
+import * as ScssFeatureRange from "./node/scss-feature-range.js";
 import * as ScssFunction from "./node/scss-function.js";
 import * as ScssInterpolation from "./node/scss-interpolation.js";
 import * as ScssMediaQuery from "./node/scss-media-query.js";
@@ -30,7 +31,8 @@ import * as ScssStyleSheet from "./node/scss-stylesheet.js";
 import * as ScssVariable from "./node/scss-variable.js";
 import * as ScssVariableDeclaration from "./node/scss-variable-declaration.js";
 
-import scssBlock from "./atrule/scss-block.js";
+import scssBlock, { conditionalBlock } from "./atrule/scss-block.js";
+import { conditionalPreludes } from "./atrule/scss-conditional.js";
 import scssAtRoot from "./atrule/scss-at-root.js";
 import scssExtend from "./atrule/scss-extend.js";
 import scssImport from "./atrule/scss-import.js";
@@ -111,6 +113,17 @@ export const scss = prev => {
 		};
 	}
 
+	for (const [atruleName, prelude] of Object.entries(conditionalPreludes)) {
+		atrule[atruleName] = {
+			...previous.atrule?.[atruleName],
+			parse: {
+				...previous.atrule?.[atruleName]?.parse,
+				prelude,
+				block: conditionalBlock,
+			},
+		};
+	}
+
 	atrule.extend = scssExtend;
 	atrule["at-root"] = scssAtRoot;
 	atrule.import = scssImport;
@@ -143,6 +156,7 @@ export const scss = prev => {
 			Condition: ScssCondition,
 			Declaration: ScssDeclaration,
 			Feature: ScssFeature,
+			FeatureRange: ScssFeatureRange,
 			MediaQuery: ScssMediaQuery,
 			StyleSheet: ScssStyleSheet,
 			Function: {

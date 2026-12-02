@@ -46,6 +46,11 @@ function isAdjacent(parser, offset) {
 // Exports
 //-----------------------------------------------------------------------------
 
+// Numeric tokens continuing an interpolated name must contain only name
+// characters or CSS escapes, whose hex form may end with whitespace.
+export const identifierFragment =
+	/^(?:[-\w\u0080-\u{10ffff}]|\\(?:[a-fA-F0-9]{1,6}(?:\r\n|[ \t\n\r\f])?|[^\n\r\f]))+$/u;
+
 /**
  * Determines if the parser is positioned at the start of an interpolation
  * such as `#{$name}`.
@@ -131,6 +136,34 @@ export function skipInterpolation(parser) {
 	}
 
 	parser.skip(closeIndex - parser.tokenIndex + 1);
+}
+
+/**
+ * Returns the offset of the first non-whitespace, non-comment token after the
+ * balanced block or function starting at `offset`, or `-1` if unbalanced.
+ * @param {ScssParserContext} parser The parser to inspect.
+ * @param {number} [offset] The token offset of the opening token.
+ * @returns {number} The next non-SC token offset, or `-1` when unbalanced.
+ */
+export function getOffsetAfterBlock(parser, offset = 0) {
+	const closeIndex = parser.getBlockTokenPairIndex(
+		parser.tokenIndex + offset,
+	);
+
+	if (closeIndex === -1) {
+		return -1;
+	}
+
+	let next = closeIndex - parser.tokenIndex + 1;
+
+	while (
+		parser.lookupType(next) === tokenTypes.WhiteSpace ||
+		parser.lookupType(next) === tokenTypes.Comment
+	) {
+		next++;
+	}
+
+	return next;
 }
 
 /**
