@@ -1082,6 +1082,115 @@ describe("SCSS", () => {
 			});
 		}
 
+		for (const [query, expected] of [
+			[
+				"@media (calc(16) / 9 < aspect-ratio)",
+				{
+					kind: "media",
+					left: ["Ratio", "Function", "Number"],
+					leftComparison: "<",
+					middle: ["Identifier"],
+				},
+			],
+			[
+				"@media (calc(16) / calc(9) <= aspect-ratio)",
+				{
+					kind: "media",
+					left: ["Ratio", "Function", "Function"],
+					leftComparison: "<=",
+					middle: ["Identifier"],
+				},
+			],
+			[
+				"@media (calc(16) / 9 = aspect-ratio)",
+				{
+					kind: "media",
+					left: ["Ratio", "Function", "Number"],
+					leftComparison: "=",
+					middle: ["Identifier"],
+				},
+			],
+			[
+				"@container (calc(16) / 9 < aspect-ratio)",
+				{
+					kind: "container",
+					left: ["Ratio", "Function", "Number"],
+					leftComparison: "<",
+					middle: ["Identifier"],
+				},
+			],
+			[
+				"@container card (calc(16) /* gap */ / calc(9) <= aspect-ratio)",
+				{
+					kind: "container",
+					left: ["Ratio", "Function", "Function"],
+					leftComparison: "<=",
+					middle: ["Identifier"],
+				},
+			],
+			[
+				"@media (aspect-ratio > calc(16) / 9)",
+				{
+					kind: "media",
+					left: ["Identifier"],
+					leftComparison: ">",
+					middle: ["Ratio", "Function", "Number"],
+				},
+			],
+			[
+				"@container (1 / 2 < aspect-ratio < calc(16) / 9)",
+				{
+					kind: "container",
+					left: ["Ratio", "Number", "Number"],
+					leftComparison: "<",
+					middle: ["Identifier"],
+					right: ["Ratio", "Function", "Number"],
+				},
+			],
+		]) {
+			it(`should parse function-led ratio ranges in ${query}`, () => {
+				const code = `${query} { .a { color: red; } }`;
+				const ast = strictParse(code);
+				const ranges = [];
+
+				walk(ast, {
+					visit: "FeatureRange",
+					enter(node) {
+						ranges.push(node);
+					},
+				});
+				const describeTerm = node =>
+					node.type === "Ratio"
+						? [node.type, node.left.type, node.right?.type]
+						: [node.type];
+
+				assert.strictEqual(ranges.length, 1);
+				assert.strictEqual(ranges[0].kind, expected.kind);
+				assert.strictEqual(
+					ranges[0].leftComparison,
+					expected.leftComparison,
+				);
+				assert.deepStrictEqual(
+					describeTerm(ranges[0].left),
+					expected.left,
+				);
+				assert.deepStrictEqual(
+					describeTerm(ranges[0].middle),
+					expected.middle,
+				);
+
+				if (expected.right) {
+					assert.deepStrictEqual(
+						describeTerm(ranges[0].right),
+						expected.right,
+					);
+				}
+
+				assert.strictEqual(lexer.checkStructure(ast), false);
+				roundTrip(code);
+			});
+		}
+
 		it("should keep the valid terms of a condition with a malformed group", () => {
 			const errors = [];
 			const ast = parse(

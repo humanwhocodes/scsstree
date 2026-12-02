@@ -191,6 +191,18 @@ $breakpoints: (
 	}
 }
 
+@media (calc(16) / 9 < aspect-ratio) {
+	.widescreen {
+		color: red;
+	}
+}
+
+@container (calc(16) / calc(9) <= aspect-ratio) {
+	.widescreen {
+		color: red;
+	}
+}
+
 @media screen and (min-width: 400px), print {
 	.a[data-x="y"]:not(.b)::after {
 		content: "";

@@ -21,6 +21,7 @@ import * as ScssClassSelector from "./node/scss-class-selector.js";
 import * as ScssCondition from "./node/scss-condition.js";
 import * as ScssDeclaration from "./node/scss-declaration.js";
 import * as ScssFeature from "./node/scss-feature.js";
+import * as ScssFeatureRange from "./node/scss-feature-range.js";
 import * as ScssFunction from "./node/scss-function.js";
 import * as ScssInterpolation from "./node/scss-interpolation.js";
 import * as ScssMediaQuery from "./node/scss-media-query.js";
@@ -155,6 +156,7 @@ export const scss = prev => {
 			Condition: ScssCondition,
 			Declaration: ScssDeclaration,
 			Feature: ScssFeature,
+			FeatureRange: ScssFeatureRange,
 			MediaQuery: ScssMediaQuery,
 			StyleSheet: ScssStyleSheet,
 			Function: {

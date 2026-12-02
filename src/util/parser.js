@@ -139,6 +139,34 @@ export function skipInterpolation(parser) {
 }
 
 /**
+ * Returns the offset of the first non-whitespace, non-comment token after the
+ * balanced block or function starting at `offset`, or `-1` if unbalanced.
+ * @param {ScssParserContext} parser The parser to inspect.
+ * @param {number} [offset] The token offset of the opening token.
+ * @returns {number} The next non-SC token offset, or `-1` when unbalanced.
+ */
+export function getOffsetAfterBlock(parser, offset = 0) {
+	const closeIndex = parser.getBlockTokenPairIndex(
+		parser.tokenIndex + offset,
+	);
+
+	if (closeIndex === -1) {
+		return -1;
+	}
+
+	let next = closeIndex - parser.tokenIndex + 1;
+
+	while (
+		parser.lookupType(next) === tokenTypes.WhiteSpace ||
+		parser.lookupType(next) === tokenTypes.Comment
+	) {
+		next++;
+	}
+
+	return next;
+}
+
+/**
  * Determines whether the upcoming tokens look like a selector rather than a
  * declaration. A selector is followed by a block, while a declaration ends at
  * a semicolon or the end of the enclosing block. Curly brackets belonging to

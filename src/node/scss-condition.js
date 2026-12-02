@@ -13,8 +13,13 @@ import {
 	EQUALS_SIGN,
 	GREATER_THAN_SIGN,
 	LESS_THAN_SIGN,
+	SOLIDUS,
 } from "../char-codes.js";
-import { isInterpolationStart, isVariableStart } from "../util/parser.js";
+import {
+	getOffsetAfterBlock,
+	isInterpolationStart,
+	isVariableStart,
+} from "../util/parser.js";
 
 //-----------------------------------------------------------------------------
 // Type Definitions
@@ -37,46 +42,45 @@ const likelyFeatureToken = new Set([
 const comparisonSigns = [LESS_THAN_SIGN, GREATER_THAN_SIGN, EQUALS_SIGN];
 
 /**
- * Determines if a function call is followed by a comparison, making it the
- * first operand of a range such as `(calc(1px + 2px) < width)`.
+ * Determines if a function call is followed by a comparison or a ratio slash,
+ * making it the first operand of a range such as `(calc(1px + 2px) < width)`
+ * or `(calc(16) / 9 < aspect-ratio)`.
  * @this {any}
  * @param {number} offset The offset of the function token.
  * @returns {boolean} `true` when the function starts a range.
  */
 function isRangeOperand(offset) {
-	const closeIndex = this.getBlockTokenPairIndex(this.tokenIndex + offset);
+	const next = getOffsetAfterBlock(this, offset);
 
-	if (closeIndex === -1) {
+	if (next === -1) {
 		return false;
 	}
 
-	let next = closeIndex - this.tokenIndex + 1;
-
-	while (
-		this.lookupType(next) === tokenTypes.WhiteSpace ||
-		this.lookupType(next) === tokenTypes.Comment
-	) {
-		next++;
-	}
-
-	return comparisonSigns.some(code => this.isDelim(code, next));
+	return (
+		this.isDelim(SOLIDUS, next) ||
+		comparisonSigns.some(code => this.isDelim(code, next))
+	);
 }
 
 /**
  * Determines if a parenthesis opens a grouped condition, which is one that
- * starts with `((`, `(fn(` without a following comparison, `(not (`, or
+ * starts with `((`, `(fn(` without a following range operator, `(not (`, or
  * `(not fn(`. These can't be a feature, range, or declaration, so trying
  * those first would only report spurious errors.
  * @this {any}
+ * @param {string} kind The kind of condition being parsed.
  * @returns {boolean} `true` when a grouped condition starts here.
  */
-function isGroupedConditionStart() {
+function isGroupedConditionStart(kind) {
 	switch (this.lookupTypeNonSC(1)) {
 		case tokenTypes.LeftParenthesis:
 			return true;
 
 		case tokenTypes.Function:
-			return !isRangeOperand.call(this, this.lookupOffsetNonSC(1));
+			return (
+				kind === "supports" ||
+				!isRangeOperand.call(this, this.lookupOffsetNonSC(1))
+			);
 
 		case tokenTypes.Ident: {
 			const nextType = this.lookupTypeNonSC(2);
@@ -268,7 +272,7 @@ export function parse(kind = "media") {
 				break scan;
 
 			case tokenTypes.LeftParenthesis: {
-				if (isGroupedConditionStart.call(this)) {
+				if (isGroupedConditionStart.call(this, kind)) {
 					children.push(
 						this.parseWithFallback(
 							() => nestedCondition.call(this, kind),

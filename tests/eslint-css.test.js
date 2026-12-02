@@ -282,21 +282,34 @@ describe("ESLint CSS plugin compatibility", () => {
 		);
 	});
 
-	for (const [query, nodeType] of [
+	for (const [query, nodeType, leftType] of [
 		["supports ((display: grid) or (display: flex))", "Condition"],
 		["container style(--theme: dark)", "GeneralEnclosed"],
 		["container style(--theme: {a: b})", "GeneralEnclosed"],
 		["container scroll-state(stuck: top)", "GeneralEnclosed"],
-		["container (min(100px, 10vw) <= width)", "FeatureRange"],
+		["container (min(100px, 10vw) <= width)", "FeatureRange", "Function"],
+		["media (calc(16) / 9 < aspect-ratio)", "FeatureRange", "Ratio"],
+		[
+			"container (calc(16) / calc(9) <= aspect-ratio)",
+			"FeatureRange",
+			"Ratio",
+		],
 	]) {
 		it(`should parse condition grammar with definition-only input: @${query} (#5/#6)`, async () => {
 			const code = `@${query} { .a { color: red; } }`;
 			const ast = strictParse(code);
-			const term =
-				ast.children.first.prelude.children.first.children.first;
+			const preludeFirst = ast.children.first.prelude.children.first;
+			const condition =
+				preludeFirst.type === "MediaQueryList"
+					? preludeFirst.children.first.condition
+					: preludeFirst;
+			const term = condition.children.first;
 			const output = generate(ast);
 
 			assert.strictEqual(term.type, nodeType);
+			if (leftType) {
+				assert.strictEqual(term.left.type, leftType);
+			}
 			assert.strictEqual(lexer.checkStructure(ast), false);
 			assert.strictEqual(generate(strictParse(output)), output);
 
@@ -338,6 +351,9 @@ describe("ESLint CSS plugin compatibility", () => {
 		"@container scroll-state(stuck: top) { .a { color: red; } }",
 		"@media (calc(1px + 2px) < width) { .a { color: red; } }",
 		"@container (min(100px, 10vw) <= width) { .a { color: red; } }",
+		"@media (calc(16) / 9 < aspect-ratio) { .a { color: red; } }",
+		"@container (calc(16) / calc(9) <= aspect-ratio) { .a { color: red; } }",
+		"@media (aspect-ratio > calc(16) / 9) { .a { color: red; } }",
 	]) {
 		it(`should produce identical ASTs through both syntax input shapes: ${code}`, () => {
 			const direct = fork(scss);
